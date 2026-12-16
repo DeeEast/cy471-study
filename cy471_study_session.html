@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>CY 471 Malware Analysis: Study Session</title>
+<meta name="claude:search" content="Interactive exam-prep quiz for a university malware analysis course (FLARE-VM lab, PE headers, static and dynamic analysis, reverse engineering, Volatility memory forensics, YARA, incident response). Multiple-choice objectives and fill-in-the-blank with instant marking and scoring. Clean card layout with light and dark themes.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--tx:#14181f;--mu:#5b6573;--bd:#d9dee5;--ac:#2456d6;--ok:#14803c;--okb:#e3f5e9;--no:#b42318;--nob:#fde8e6;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1318;--card:#181e26;--tx:#e8ecf1;--mu:#9aa5b4;--bd:#2b3440;--ac:#7aa2ff;--ok:#5fd38a;--okb:#12301f;--no:#ff8a80;--nob:#3a1816}}
+:root[data-theme="dark"]{--bg:#0f1318;--card:#181e26;--tx:#e8ecf1;--mu:#9aa5b4;--bd:#2b3440;--ac:#7aa2ff;--ok:#5fd38a;--okb:#12301f;--no:#ff8a80;--nob:#3a1816}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:760px;margin:0 auto;padding:16px}
+h1{font-size:1.35rem;margin:8px 0 2px}
+.sub{color:var(--mu);margin:0 0 14px;font-size:.9rem}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);padding:8px 0;z-index:5}
+button{font:inherit;border:1px solid var(--bd);background:var(--card);color:var(--tx);padding:7px 13px;border-radius:8px;cursor:pointer}
+button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+.sc{margin-left:auto;font-weight:600}
+.q{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;margin:12px 0}
+.q p{margin:0 0 10px}
+.n{color:var(--mu);font-size:.8rem;margin-right:6px}
+.o{display:block;width:100%;text-align:left;margin:6px 0}
+.o.ok,.f.ok input{background:var(--okb);border-color:var(--ok);color:var(--ok)}
+.o.no,.f.no input{background:var(--nob);border-color:var(--no);color:var(--no)}
+.f input{font:inherit;border:1px solid var(--bd);background:var(--bg);color:var(--tx);border-radius:6px;padding:3px 8px;width:11em;max-width:100%}
+.a{font-size:.85rem;color:var(--mu);margin-top:6px}
+.res{display:none;text-align:center;font-size:1.1rem;font-weight:600;padding:14px}
+</style></head><body><main>
+<h1>CY 471 Malware Analysis: Study Session</h1>
+<p class="sub">Chapters 1 to 10: FLARE-VM lab, PE and static work, dynamic analysis, reverse engineering, memory forensics, detection, incident response.</p>
+<div class="bar"><button id="tm" class="on">Objectives</button><button id="tf">Fill-ins</button><button id="sh">Shuffle</button><button id="rs">Reset</button><button id="ca" style="display:none">Check all</button><button id="rv" style="display:none">Reveal all</button><span class="sc" id="sc"></span></div>
+<div id="L"></div><div class="res" id="R"></div>
+</main>
+<script>
+const M=[
+["What is FLARE-VM?","A repeatable installer that turns a Windows VM into an analysis workstation","A hardened Linux distribution for forensics","A cloud sandbox service","A Windows antivirus engine"],
+["Which two technologies does the FLARE-VM installer rely on?","Chocolatey and Boxstarter","Docker and Vagrant","Ansible and Puppet","Winget and Scoop"],
+["What does Boxstarter contribute?","Running packages in a way that survives reboots","Package downloading","Disassembly","Network simulation"],
+["Why must FLARE-VM only be installed inside a virtual machine?","The installer refuses a physical machine, and samples must never touch a laptop holding personal data","It needs a hypervisor licence","It only runs on Linux hosts","Physical machines cannot run Chocolatey"],
+["Which networking is used for analysis once the tools are installed?","Host-only","NAT","Bridged","Shared USB tethering"],
+["Why is NAT used during installation?","So the guest can download packages","So the sample can reach its controller","So the host can share folders","So snapshots work"],
+["Why disable Tamper Protection before installing?","Otherwise Windows turns real-time protection back on and the installer fails","It slows the install","It blocks Chocolatey licences","It deletes snapshots"],
+["Which snapshot is taken after the tools are installed and the adapter is host-only?","CLEAN-BASE","BEFORE-FLARE","FRESH-ISO","POST-SAMPLE"],
+["Which PowerShell command computes a file hash?","Get-FileHash","Show-Hash","Measure-Digest","Test-FileSum"],
+["What are the first two bytes of a Windows PE, in hex?","4D 5A","50 4B","7F 45","25 50"],
+["A file starting with 50 4B is most likely a…","ZIP archive (or Office document)","PE executable","ELF binary","PDF"],
+["Why record SHA-256 first?","MD5 and SHA-1 collisions have been demonstrated","It is the shortest hash","It is reversible","Older reports forbid MD5"],
+["Why is a file name a poor identifier for a sample?","It can be changed or faked; the hash and header are reliable","Windows hides names","Names are case sensitive","Names never match hashes"],
+["What does strings with the -u switch extract?","UTF-16 (Unicode) strings","ASCII only","Encrypted strings","Registry strings"],
+["What is a decoy string?","A string an author plants to mislead the analyst","A compiler format string","A hashed password","An unreadable string"],
+["Which combination best suggests a packed file?","High entropy, entry point outside .text, few imports","Large version resource","Many readable URLs","A signed catalog"],
+["Which PE section normally holds executable code?",".text",".rsrc",".reloc",".edata"],
+["An import table containing only LoadLibrary and GetProcAddress suggests…","Runtime API resolution (evasion)","A harmless library","A .NET assembly","A driver"],
+["VirtualAllocEx, WriteProcessMemory and CreateRemoteThread together suggest…","Process injection","Registry persistence","Keylogging","Disk encryption"],
+["Which tool is the packer detector in this course?","Exeinfo PE","Regshot","FakeNet-NG","HxD"],
+["How do you unpack a UPX-packed file?","upx -d packed.exe -o unpacked.exe","strings -u packed.exe","rundll32 packed.exe","Get-FileHash -d"],
+["How do you run a DLL sample for dynamic analysis?","rundll32.exe sample.dll ExportName","Double-click it","Rename it to .exe","regsvr64 /u"],
+["Why use FakeNet-NG?","It answers DNS and network requests while logging them, with no real internet route","It encrypts the traffic","It unpacks samples","It blocks Defender"],
+["What does Process Explorer’s Verify button check?","The signature of the file on disk, not the code in memory","The memory image","The network owner","The parent process"],
+["What does Regshot do?","Compares registry and folder snapshots taken before and after execution","Captures packets","Dumps RAM","Decompiles .NET"],
+["Which key is a classic persistence location?","HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run","HKLM\\HARDWARE\\DESCRIPTION","HKCR\\.txt","HKCU\\Console"],
+["Minimum observation time for the course dynamic run?","15 minutes","1 minute","5 seconds","2 hours"],
+["Which two tools do you start before executing the sample?","Process Monitor and Regshot (with Process Explorer and Wireshark)","Only Ghidra","Only the antivirus","Only HxD"],
+["A NAME NOT FOUND result in Process Monitor is…","Still informative: the sample probes for things","Always an error to ignore","Proof of ransomware","A hash mismatch"],
+["Worm versus virus?","A worm copies itself to other machines under its own power; a virus needs a host file","They are identical","A virus uses the network, a worm does not","A worm only infects documents"],
+["Dropper versus downloader?","A dropper carries the next program inside itself; a downloader fetches it","A dropper fetches it","They are synonyms","A downloader encrypts files"],
+["What is the analytical signature of a botnet?","Sameness: the same host, interval and commands across many machines","One machine beaconing once","Large file renames","A fake antivirus window"],
+["What extra evidence is needed before reporting a rootkit?","A process or socket visible in a memory image but hidden from the live view","A strange file name","An antivirus label","A high CPU graph"],
+["A wiper may pretend to be ransomware. What distinguishes it?","No working key or payment path exists","It renames files","It leaves a note","It uses AES"],
+["Why is fileless malware hard to hash?","It lives in memory or a script host, so there is no executable to hash","It is always encrypted","It is too large","It changes its name"],
+["Which tool pair suits a .NET assembly?","dnSpy or ILSpy","Ghidra only","UPX","WinPmem"],
+["On 64-bit Windows, which registers carry the first four integer arguments?","RCX, RDX, R8, R9","RAX, RBX, RCX, RDX","RSI, RDI, RBP, RSP","R10 to R13"],
+["What does reverse engineering reveal that a behavioural run may not?","Capability that never executed on this run","What ran on this run","The file’s hash","The parent process"],
+["Why analyse the memory image on a different machine?","Volatility must not run on the infected guest, which is reverted after copying","The guest lacks Python","RAM images are encrypted","Hosts cannot hash files"],
+["Which tool acquires memory inside the guest?","WinPmem","Volatility 3","Regshot","TCPView"],
+["A process appears in psscan but not in pslist. It may be…","Unlinked or hidden","Running normally","A kernel thread only","A signed service"],
+["What does windows.malfind look for?","Executable pages not backed by a file on disk","Run keys","DNS queries","Packed sections"],
+["Why run windows.netscan in addition to live capture?","It can show connections that have already closed","It decrypts TLS","It lists services","It dumps hashes"],
+["Which sections make up a YARA rule?","meta, strings, condition","header, body, footer","input, logic, output","title, status, level"],
+["What is Sigma?","A vendor-neutral format for log detection rules","A YARA fork","A memory plugin","A sandbox"],
+["Why does a hash detection fail on a repacked sample?","One changed byte gives a different hash though behaviour is the same","Hashes expire","Packers sign files","Hashes only cover DLLs"],
+["What is the correct order of the six incident-response movements?","Preparation, Identification, Containment, Eradication, Recovery, Lessons","Identification, Preparation, Eradication, Containment, Lessons, Recovery","Containment, Identification, Preparation, Recovery, Lessons, Eradication","Preparation, Containment, Identification, Recovery, Eradication, Lessons"],
+["Why can re-imaging as a first reflex be harmful?","It can destroy evidence","It is too slow","It disables backups","It breaks MFA"],
+["Why must you never upload the course sample to VirusTotal?","Upload gives the service and public a copy; search the hash instead","VirusTotal is offline","Uploads change the hash","It is a licence breach only"],
+["In the course scenario, which family and type does the sample belong to?","Agent Tesla, a .NET infostealer and keylogger","WannaCry ransomware","Mirai botnet client","Stuxnet rootkit"],
+["Why does a malware mutex matter?","It stops the sample infecting the same machine twice, and is a good indicator","It encrypts files","It hides processes","It signs the PE"],
+["Which control best limits harm from a stolen password?","Multi-factor authentication","Longer file names","Defender exclusions","Bridged networking"],
+["Which control makes ransomware survivable?","Offline or immutable backups the account cannot delete","Daily screenshots","Disabling logs","Shared drives"]
+];
+const F=[
+["FLARE-VM must only be installed inside a ___.","virtual machine|vm"],
+["The package manager FLARE-VM uses is ___.","chocolatey"],
+["___ runs the packages across the reboots.","boxstarter"],
+["After installation the adapter is switched from NAT to ___-only.","host"],
+["The snapshot taken before running the installer is named ___.","before-flare"],
+["The snapshot taken after tools and host-only are set is ___.","clean-base"],
+["PowerShell hashes a file with ___ -Algorithm SHA256.","get-filehash"],
+["The first two PE bytes, 4D 5A, spell the ASCII letters ___.","mz"],
+["The PE signature letters, found at the offset in the DOS header, are ___.","pe"],
+["A ZIP file starts with the hex bytes ___.","50 4b|504b"],
+["The hash used as the lead fingerprint is ___.","sha-256|sha256"],
+["UTF-16 stores ___ bytes per character.","2|two"],
+["Executable code normally lives in the ___ section.",".text|text"],
+["Icons, dialogs and version info live in the ___ section.",".rsrc|rsrc"],
+["Entropy is a measure of how ___ the bytes are.","random|randomness"],
+["An import table with only LoadLibrary and ___ suggests runtime resolution.","getprocaddress"],
+["___ PE is the packer-detection tool.","exeinfo"],
+["To unpack a UPX file, run upx with the ___ switch.","-d|d"],
+["A DLL sample is launched with ___.exe.","rundll32"],
+["The FLARE tool that fakes the internet is ___-NG.","fakenet"],
+["___ compares registry snapshots taken before and after a run.","regshot"],
+["Process ___ filters file, registry and network operations.","monitor"],
+["Process ___ shows the coloured parent-child tree.","explorer"],
+["The persistence key under CurrentVersion is called ___.","run"],
+["The dynamic run lasts at least ___ minutes.","15|fifteen"],
+["A ___ spreads between machines under its own power.","worm"],
+["A ___ carries the next program inside itself.","dropper"],
+["A ___ fetches the next program from a URL.","downloader"],
+["A ___ conceals other code and is proven with a memory image.","rootkit"],
+["___ frightens the user with fake antivirus windows.","scareware"],
+["The lab sample family is Agent ___.","tesla"],
+["The password of the sample archive is ___.","infected"],
+["Static analysis examines the sample without ___ it.","executing|running|executing it"],
+["dnSpy and ___ decompile .NET assemblies.","ilspy"],
+["The fourth integer argument register on x64 Windows is ___.","r9"],
+["The memory acquisition tool is ___.","winpmem"],
+["The Volatility 3 pool-scan plugin is windows.___.","psscan"],
+["The injection-hunting plugin is windows.___.","malfind"],
+["The socket-listing plugin is windows.___.","netscan"],
+["A YARA rule has meta, strings and ___ sections.","condition"],
+["___ is the vendor-neutral log detection rule format.","sigma"],
+["The first incident-response movement is ___.","preparation"],
+["___ stops the spread without destroying evidence.","containment"],
+["Removing the sample and its persistence is ___.","eradication"],
+["IOC stands for indicator of ___.","compromise"],
+["Evidence handling records a chain of ___.","custody"],
+["The scenario infostealer sent mail over SMTP port ___.","587"]
+];
+const $=s=>document.querySelector(s),L=$("#L"),SC=$("#sc");
+let mode="m";
+const sh=a=>a.map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
+const nz=s=>s.toLowerCase().trim().replace(/\s+/g," ");
+let qs=M.slice(),fs=F.slice();
+function upd(){const k=mode=="m"?".q.d":".f.d",t=document.querySelectorAll(mode=="m"?".q":".f").length,o=document.querySelectorAll(mode=="m"?".o.ok.pk":".f.ok").length,d=document.querySelectorAll(k).length;SC.textContent=o+" correct / "+d+" answered / "+t;const r=$("#R");if(d==t&&t){r.style.display="block";r.textContent="Score: "+o+" / "+t+" ("+Math.round(100*o/t)+"%)"}else r.style.display="none"}
+function rM(){L.innerHTML="";qs.forEach((q,i)=>{const c=document.createElement("div");c.className="q";const p=document.createElement("p");p.innerHTML='<span class="n">'+(i+1)+'</span>';p.append(q[0]);c.append(p);sh(q.slice(1).map((t,j)=>[t,j==0])).forEach(([t,r])=>{const b=document.createElement("button");b.className="o";b.textContent=t;b.onclick=()=>{if(c.classList.contains("d"))return;c.classList.add("d");b.classList.add("pk");c.querySelectorAll(".o").forEach(x=>{if(x.textContent==q[1])x.classList.add("ok")});if(!r)b.classList.add("no");upd()};c.append(b)});L.append(c)});upd()}
+function chk(d,rev){const inp=d.querySelector("input"),a=d.dataset.a.split("|").map(nz).map(x=>x.replace(/^\./,""));const v=nz(inp.value).replace(/^\./,"");if(!v&&!rev)return;d.classList.add("d");const ok=a.includes(v);d.classList.remove("ok","no");d.classList.add(ok?"ok":"no");d.querySelector(".a").textContent=ok?"":"Answer: "+d.dataset.a.split("|")[0];if(rev&&!ok){inp.value=d.dataset.a.split("|")[0]}}
+function rF(){L.innerHTML="";fs.forEach((f,i)=>{const c=document.createElement("div");c.className="q f";c.dataset.a=f[1];const p=document.createElement("p");const parts=f[0].split("___");p.innerHTML='<span class="n">'+(i+1)+'</span>';p.append(parts[0]);const inp=document.createElement("input");inp.autocomplete="off";inp.spellcheck=false;inp.onkeydown=e=>{if(e.key=="Enter"){chk(c);upd()}};p.append(inp,parts[1]||"");const a=document.createElement("div");a.className="a";const b=document.createElement("button");b.textContent="Check";b.style.marginLeft="8px";b.onclick=()=>{chk(c);upd()};p.append(b);c.append(p,a);L.append(c)});upd()}
+function go(m){mode=m;$("#tm").classList.toggle("on",m=="m");$("#tf").classList.toggle("on",m=="f");$("#ca").style.display=$("#rv").style.display=m=="f"?"":"none";m=="m"?rM():rF()}
+$("#tm").onclick=()=>go("m");$("#tf").onclick=()=>go("f");
+$("#sh").onclick=()=>{qs=sh(M);fs=sh(F);go(mode)};
+$("#rs").onclick=()=>{qs=M.slice();fs=F.slice();go(mode)};
+$("#ca").onclick=()=>{document.querySelectorAll(".f").forEach(d=>chk(d));upd()};
+$("#rv").onclick=()=>{document.querySelectorAll(".f").forEach(d=>chk(d,1));upd()};
+go("m");
+</script></body></html>
